@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1d9bf0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="おもいログ">
+<title>おもいログ</title>
+<style>
+  :root{
+    --blue:#1d9bf0;
+    --blue-hover:#1a8cd8;
+    --bg:#ffffff;
+    --bg-hover:#f7f9f9;
+    --text:#0f1419;
+    --text-sub:#536471;
+    --border:#eff3f4;
+    --border-strong:#cfd9de;
+    --field:#eff3f4;
+    --danger:#f4212e;
+    --shadow:rgba(101,119,134,0.2);
+    --avatar-bg:#e1e8ed;
+  }
+  html[data-theme="dim"]{
+    --blue:#1d9bf0; --blue-hover:#1a8cd8;
+    --bg:#15202b; --bg-hover:#1c2732;
+    --text:#f7f9f9; --text-sub:#8b98a5;
+    --border:#38444d; --border-strong:#556069;
+    --field:#273340; --danger:#f4212e;
+    --shadow:rgba(255,255,255,0.07); --avatar-bg:#38444d;
+  }
+  html[data-theme="dark"]{
+    --blue:#1d9bf0; --blue-hover:#1a8cd8;
+    --bg:#000000; --bg-hover:#0a0a0a;
+    --text:#e7e9ea; --text-sub:#71767b;
+    --border:#2f3336; --border-strong:#3e4144;
+    --field:#202327; --danger:#f4212e;
+    --shadow:rgba(255,255,255,0.07); --avatar-bg:#2f3336;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    font-size:15px;
+    line-height:1.4;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:600px; margin:0 auto; border-left:1px solid var(--border); border-right:1px solid var(--border); min-height:100vh;}
+  @media(max-width:600px){ .app{border-left:none; border-right:none;} }
+
+  /* ===== Top bar ===== */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:18px;
+    padding:0 16px; height:53px;
+  }
+  .topbar h1{font-size:20px; font-weight:800; margin:0; flex:1; letter-spacing:.01em;}
+  .iconbtn{
+    border:none; background:transparent; color:var(--text);
+    width:38px; height:38px; border-radius:999px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .iconbtn:hover{background:var(--bg-hover);}
+  .iconbtn svg{width:21px; height:21px; fill:currentColor;}
+
+  /* dropdown menu */
+  .menu-wrap{position:relative;}
+  .menu{
+    position:absolute; right:0; top:44px; min-width:230px;
+    background:var(--bg); border:1px solid var(--border);
+    border-radius:16px; box-shadow:0 0 12px var(--shadow); overflow:hidden;
+    z-index:40; display:none;
+  }
+  .menu.open{display:block;}
+  .menu button{
+    width:100%; text-align:left; border:none; background:transparent; color:var(--text);
+    padding:14px 16px; font-size:15px; cursor:pointer; display:flex; align-items:center; gap:12px;
+    font-family:inherit;
+  }
+  .menu button:hover{background:var(--bg-hover);}
+  .menu button svg{width:19px; height:19px; fill:currentColor; flex-shrink:0;}
+  .menu .sep{height:1px; background:var(--border); margin:0;}
+  .menu .label{padding:10px 16px 4px; font-size:13px; color:var(--text-sub); font-weight:700;}
+  .theme-row{display:flex; gap:8px; padding:6px 16px 12px;}
+  .theme-row button{
+    width:auto; flex:1; justify-content:center; border:1px solid var(--border-strong);
+    border-radius:999px; padding:7px 0; font-size:13px; font-weight:700;
+  }
+  .theme-row button.active{border-color:var(--blue); color:var(--blue);}
+
+  /* ===== search ===== */
+  .searchbar{padding:8px 16px; border-bottom:1px solid var(--border); display:none;}
+  .searchbar.open{display:block;}
+  .searchbar input{
+    width:100%; border:none; background:var(--field); color:var(--text);
+    border-radius:999px; padding:11px 16px; font-size:15px; font-family:inherit;
+  }
+  .searchbar input:focus{outline:1px solid var(--blue); background:var(--bg);}
+
+  /* ===== profile header ===== */
+  .profile{border-bottom:1px solid var(--border);}
+  .cover{height:120px; background:linear-gradient(135deg,#a8d8f0,#cfe9f7); position:relative;}
+  html[data-theme="dim"] .cover, html[data-theme="dark"] .cover{background:linear-gradient(135deg,#1b3a4b,#16222e);}
+  .profile-body{padding:0 16px 12px; position:relative;}
+  .pf-avatar{
+    width:74px; height:74px; border-radius:999px; border:4px solid var(--bg);
+    background:var(--avatar-bg); margin-top:-40px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; font-size:34px; cursor:pointer;
+  }
+  .pf-avatar img{width:100%; height:100%; object-fit:cover;}
+  .pf-name{font-size:20px; font-weight:800; margin:8px 0 1px;}
+  .pf-handle{color:var(--text-sub); font-size:15px;}
+  .pf-bio{margin:11px 0 2px; white-space:pre-wrap; font-size:15px;}
+  .pf-bio:empty{display:none;}
+  .pf-meta{color:var(--text-sub); font-size:14px; margin-top:9px; display:flex; gap:18px; flex-wrap:wrap;}
+  .pf-meta b{color:var(--text);}
+  .pf-meta .joined{display:flex; align-items:center; gap:5px;}
+  .pf-meta svg{width:17px; height:17px; fill:var(--text-sub);}
+
+  /* ===== composer ===== */
+  .composer{display:flex; gap:12px; padding:12px 16px; border-bottom:10px solid var(--border);}
+  .composer .av{width:46px; height:46px; flex-shrink:0; border-radius:999px; background:var(--avatar-bg); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:22px;}
+  .composer .av img{width:100%; height:100%; object-fit:cover;}
+  .composer .main{flex:1; min-width:0;}
+  .composer textarea{
+    width:100%; border:none; background:transparent; color:var(--text);
+    font-size:19px; font-family:inherit; resize:none; padding:10px 0 4px;
+    line-height:1.4; min-height:52px; overflow:hidden;
+  }
+  .composer textarea:focus{outline:none;}
+  .composer textarea::placeholder{color:var(--text-sub);}
+
+  .previews{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 4px; border-radius:16px; overflow:hidden;}
+  .previews.n1{grid-template-columns:1fr;}
+  .previews:empty{display:none; margin:0;}
+  .prev{position:relative; aspect-ratio:16/10; background:var(--field); border-radius:8px; overflow:hidden;}
+  .previews.n1 .prev{aspect-ratio:16/9;}
+  .prev img{width:100%; height:100%; object-fit:cover;}
+  .prev .del{
+    position:absolute; top:6px; right:6px; width:30px; height:30px; border-radius:999px;
+    background:rgba(0,0,0,.7); border:none; color:#fff; cursor:pointer; font-size:17px;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+
+  .composer-bar{display:flex; align-items:center; gap:4px; margin-top:6px; padding-top:6px; border-top:1px solid var(--border);}
+  .tool{color:var(--blue);}
+  .tool:hover{background:color-mix(in srgb, var(--blue) 12%, transparent);}
+  .spacer{flex:1;}
+  .counter{display:flex; align-items:center; gap:10px;}
+  .ring{width:26px; height:26px; transform:rotate(-90deg);}
+  .ring circle{fill:none; stroke-width:2.4;}
+  .ring .bg{stroke:var(--border-strong);}
+  .ring .fg{stroke:var(--blue); transition:stroke-dashoffset .2s, stroke .2s;}
+  .ring-num{font-size:13px; color:var(--text-sub); min-width:14px; text-align:right;}
+  .post-btn{
+    background:var(--blue); color:#fff; border:none; border-radius:999px;
+    padding:9px 18px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit;
+  }
+  .post-btn:hover{background:var(--blue-hover);}
+  .post-btn:disabled{opacity:.5; cursor:default;}
+
+  /* ===== tabs ===== */
+  .tabs{display:flex; border-bottom:1px solid var(--border); position:sticky; top:53px; background:color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter:blur(12px); z-index:20;}
+  .tab{flex:1; text-align:center; padding:15px 0; color:var(--text-sub); font-weight:700; font-size:15px; cursor:pointer; position:relative;}
+  .tab:hover{background:var(--bg-hover);}
+  .tab.active{color:var(--text);}
+  .tab.active::after{content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:56px; height:4px; border-radius:999px; background:var(--blue);}
+
+  /* ===== posts ===== */
+  .post{display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); cursor:default;}
+  .post:hover{background:var(--bg-hover);}
+  .post .av{width:46px; height:46px; flex-shrink:0; border-radius:999px; background:var(--avatar-bg); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:22px;}
+  .post .av img{width:100%; height:100%; object-fit:cover;}
+  .post .body{flex:1; min-width:0;}
+  .post .head{display:flex; align-items:center; gap:5px; font-size:15px;}
+  .post .head .name{font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .post .head .handle,.post .head .time{color:var(--text-sub); white-space:nowrap;}
+  .post .head .dot{color:var(--text-sub);}
+  .post .head .more{margin-left:auto; color:var(--text-sub); width:30px; height:30px; border-radius:999px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;}
+  .post .head .more:hover{background:color-mix(in srgb, var(--danger) 14%, transparent); color:var(--danger);}
+  .post .head .more svg{width:17px; height:17px; fill:currentColor;}
+  .post .txt{white-space:pre-wrap; word-wrap:break-word; overflow-wrap:break-word; margin-top:2px; font-size:15px;}
+  .post .imgs{display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-top:10px; border-radius:16px; overflow:hidden; border:1px solid var(--border);}
+  .post .imgs.n1{grid-template-columns:1fr;}
+  .post .imgs.n3 :first-child{grid-row:span 2;}
+  .post .imgs .cell{aspect-ratio:1; background:var(--field); overflow:hidden;}
+  .post .imgs.n1 .cell{aspect-ratio:16/10;}
+  .post .imgs .cell img{width:100%; height:100%; object-fit:cover; cursor:zoom-in; display:block;}
+
+  /* empty */
+  .empty{text-align:center; padding:54px 32px; color:var(--text-sub);}
+  .empty h2{color:var(--text); font-size:28px; font-weight:800; margin:0 0 8px;}
+  .empty p{margin:0; font-size:15px; line-height:1.5;}
+
+  /* lightbox */
+  .lightbox{position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:100; display:none; align-items:center; justify-content:center; padding:20px;}
+  .lightbox.open{display:flex;}
+  .lightbox img{max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;}
+  .lightbox .close{position:absolute; top:16px; left:16px;}
+  .lightbox .close svg{fill:#fff;}
+
+  /* modal (profile edit) */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:90; display:none; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto;}
+  .overlay.open{display:flex;}
+  html[data-theme="dim"] .overlay,html[data-theme="dark"] .overlay{background:rgba(91,112,131,.4);}
+  .modal{background:var(--bg); border-radius:16px; width:100%; max-width:520px; overflow:hidden;}
+  .modal-head{display:flex; align-items:center; gap:20px; padding:8px 16px; height:53px; position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%, transparent); backdrop-filter:blur(8px);}
+  .modal-head h2{font-size:20px; font-weight:800; margin:0; flex:1;}
+  .modal-head .save{margin-left:auto;}
+  .modal-body{padding:8px 16px 20px;}
+  .field{position:relative; border:1px solid var(--border-strong); border-radius:6px; padding:8px 12px; margin-bottom:14px;}
+  .field:focus-within{border-color:var(--blue);}
+  .field label{display:block; font-size:13px; color:var(--text-sub);}
+  .field:focus-within label{color:var(--blue);}
+  .field input,.field textarea{width:100%; border:none; background:transparent; color:var(--text); font-size:17px; font-family:inherit; padding:2px 0 0; resize:none;}
+  .field input:focus,.field textarea:focus{outline:none;}
+  .edit-avatar{display:flex; justify-content:center; margin:6px 0 20px;}
+  .edit-avatar .pic{width:96px; height:96px; border-radius:999px; background:var(--avatar-bg); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:42px; cursor:pointer; position:relative;}
+  .edit-avatar .pic img{width:100%; height:100%; object-fit:cover;}
+  .edit-avatar .pic::after{content:"📷"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); font-size:24px; opacity:0; transition:.15s;}
+  .edit-avatar .pic:hover::after{opacity:1;}
+  .hint{font-size:13px; color:var(--text-sub); margin:-6px 0 16px; line-height:1.5;}
+
+  /* toast */
+  .toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--blue); color:#fff; padding:13px 22px; border-radius:8px; font-size:15px; font-weight:600; z-index:120; opacity:0; transition:.25s; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.25);}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .drag-over{outline:2px dashed var(--blue); outline-offset:-6px;}
+
+  /* storage status row in menu */
+  .status-row{padding:10px 16px 14px; font-size:13px; color:var(--text-sub); display:flex; align-items:center; gap:8px; line-height:1.4;}
+  .status-row .dot-ico{font-size:14px;}
+
+  /* add-to-home banner */
+  .a2h{
+    position:sticky; bottom:0; z-index:25;
+    background:var(--blue); color:#fff; padding:13px 16px;
+    display:flex; align-items:center; gap:12px; font-size:14px; line-height:1.45;
+  }
+  .a2h svg{width:22px; height:22px; fill:#fff; flex-shrink:0;}
+  .a2h .a2h-txt{flex:1;}
+  .a2h .a2h-txt b{font-weight:800;}
+  .a2h button{background:rgba(255,255,255,.2); border:none; color:#fff; border-radius:999px; padding:7px 12px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; flex-shrink:0;}
+  .a2h button:hover{background:rgba(255,255,255,.3);}
+  .a2h .a2h-actions{display:flex; flex-direction:column; gap:6px; flex-shrink:0;}
+  .a2h .ghost{background:transparent; font-weight:700; opacity:.9; padding:5px 12px; font-size:12px;}
+  .a2h .ghost:hover{background:rgba(255,255,255,.18);}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- top bar -->
+  <header class="topbar">
+    <h1 id="topName">おもいログ</h1>
+    <button class="iconbtn" id="searchToggle" title="検索" aria-label="検索">
+      <svg viewBox="0 0 24 24"><path d="M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.419-.726 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.815-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.447 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z"/></svg>
+    </button>
+    <div class="menu-wrap">
+      <button class="iconbtn" id="menuToggle" title="メニュー" aria-label="メニュー">
+        <svg viewBox="0 0 24 24"><path d="M3 12c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm9 2c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm7 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+      </button>
+      <div class="menu" id="menu">
+        <button id="miEditProfile"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>プロフィールを編集</button>
+        <div class="sep"></div>
+        <button id="miExport"><svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5z"/></svg>バックアップを書き出す</button>
+        <button id="miImport"><svg viewBox="0 0 24 24"><path d="M12 8l5 5h-3v7h-4v-7H7l5-5zM5 4h14v2H5z"/></svg>バックアップを読み込む</button>
+        <div class="sep"></div>
+        <button id="miShowGuide"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v8h-4v-5h-4v5H5v-8H2l10-8z"/></svg>ホーム追加の案内を表示</button>
+        <div class="sep"></div>
+        <div class="label">テーマ</div>
+        <div class="theme-row" id="themeRow">
+          <button data-theme="default">ライト</button>
+          <button data-theme="dim">ディム</button>
+          <button data-theme="dark">ダーク</button>
+        </div>
+        <div class="sep"></div>
+        <div class="status-row" id="statusRow"><span class="dot-ico">💾</span><span id="statusText">保存状態を確認中…</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- search -->
+  <div class="searchbar" id="searchbar">
+    <input type="text" id="searchInput" placeholder="自分のおもいを検索">
+  </div>
+
+  <!-- profile -->
+  <section class="profile">
+    <div class="cover"></div>
+    <div class="profile-body">
+      <div class="pf-avatar" id="pfAvatar" title="プロフィールを編集">🐾</div>
+      <div class="pf-name" id="pfName">わたし</div>
+      <div class="pf-handle" id="pfHandle">@me</div>
+      <div class="pf-bio" id="pfBio"></div>
+      <div class="pf-meta">
+        <span class="joined"><svg viewBox="0 0 24 24"><path d="M7 4V2h2v2h6V2h2v2h3v18H4V4h3zm0 2H6v3h12V6h-1v1h-2V6H9v1H7V6zm11 5H6v9h12v-9z"/></svg><span id="pfJoined"></span></span>
+        <span><b id="pfCount">0</b> ポスト</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- composer -->
+  <section class="composer" id="composer">
+    <div class="av" id="compAvatar">🐾</div>
+    <div class="main">
+      <textarea id="compText" placeholder="いま、どんなこと考えてる？" rows="1"></textarea>
+      <div class="previews" id="compPreviews"></div>
+      <div class="composer-bar">
+        <button class="iconbtn tool" id="addImg" title="画像" aria-label="画像を追加">
+          <svg viewBox="0 0 24 24"><path d="M3 5.5C3 4.119 4.119 3 5.5 3h13C19.881 3 21 4.119 21 5.5v13c0 1.381-1.119 2.5-2.5 2.5h-13C4.119 21 3 19.881 3 18.5v-13zM5.5 5c-.276 0-.5.224-.5.5v9.086l3-3 3 3 5-5 3 3V5.5c0-.276-.224-.5-.5-.5h-13zM19 15.414l-3-3-5 5-3-3-3 3V18.5c0 .276.224.5.5.5h13c.276 0 .5-.224.5-.5v-3.086zM9.75 7C8.784 7 8 7.784 8 8.75s.784 1.75 1.75 1.75 1.75-.784 1.75-1.75S10.716 7 9.75 7z"/></svg>
+        </button>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <div class="spacer"></div>
+        <div class="counter" id="counter" style="display:none;">
+          <svg class="ring" viewBox="0 0 26 26"><circle class="bg" cx="13" cy="13" r="11"></circle><circle class="fg" cx="13" cy="13" r="11" id="ringFg"></circle></svg>
+          <span class="ring-num" id="ringNum"></span>
+        </div>
+        <button class="post-btn" id="postBtn" disabled>ポスト</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- tabs -->
+  <div class="tabs">
+    <div class="tab active" data-filter="all">ポスト</div>
+    <div class="tab" data-filter="media">画像</div>
+  </div>
+
+  <!-- timeline -->
+  <main id="timeline"></main>
+
+  <!-- add-to-home banner (shown only on iOS Safari, not yet installed) -->
+  <div class="a2h" id="a2hBanner" style="display:none;">
+    <svg viewBox="0 0 24 24"><path d="M12 2l4 4h-3v6h-2V6H8l4-4zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/></svg>
+    <span class="a2h-txt"><b>ホーム画面に追加</b>すると、データがずっと安全に残るよ。共有ボタン<span style="font-weight:800;">⎙</span>→「ホーム画面に追加」🏠</span>
+    <div class="a2h-actions">
+      <button id="a2hLater">あとで</button>
+      <button id="a2hNever" class="ghost">今後表示しない</button>
+    </div>
+  </div>
+</div>
+
+<!-- lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="iconbtn close" id="lbClose" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M10.59 12L4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z"/></svg></button>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<!-- profile edit modal -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <button class="iconbtn" id="editCancel" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M10.59 12L4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z"/></svg></button>
+      <h2>プロフィールを編集</h2>
+      <button class="post-btn save" id="editSave">保存</button>
+    </div>
+    <div class="modal-body">
+      <div class="edit-avatar">
+        <div class="pic" id="editPic">🐾</div>
+        <input type="file" id="avatarInput" accept="image/*" hidden>
+      </div>
+      <p class="hint">アイコンをタップすると画像を選べるよ。絵文字を「名前のアイコン」欄に入れてもOK。</p>
+      <div class="field"><label>名前</label><input type="text" id="editName" maxlength="30" placeholder="わたし"></div>
+      <div class="field"><label>ユーザー名（@）</label><input type="text" id="editHandle" maxlength="20" placeholder="me"></div>
+      <div class="field"><label>自己紹介</label><textarea id="editBio" rows="3" maxlength="160" placeholder="どんな場所にする？"></textarea></div>
+      <div class="field"><label>絵文字アイコン（画像を使わない場合）</label><input type="text" id="editEmoji" maxlength="4" placeholder="🐾"></div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importInput" accept="application/json,.json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============ storage layer (IndexedDB, with in-memory fallback) ============ */
+const DB_NAME = "omoi-log-db";
+const STORE = "posts";
+const PROFILE_STORE = "profile";
+let db = null;
+let memoryMode = false;
+const mem = { posts: [], profile: null };
+
+function openDB(){
+  return new Promise((resolve)=>{
+    let settled=false;
+    const done=()=>{ if(!settled){ settled=true; resolve(); } };
+    let req;
+    try { req = indexedDB.open(DB_NAME, 1); }
+    catch(e){ memoryMode = true; return done(); }
+    req.onupgradeneeded = (e)=>{
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, {keyPath:"id"});
+      if(!d.objectStoreNames.contains(PROFILE_STORE)) d.createObjectStore(PROFILE_STORE, {keyPath:"key"});
+    };
+    req.onsuccess = (e)=>{
+      db = e.target.result;
+      // write-test: some sandboxes open the DB but silently block transactions.
+      // confirm a real write completes; otherwise fall back to memory so posting still works.
+      try{
+        const t = db.transaction(STORE, "readwrite");
+        t.objectStore(STORE).put({id:"__probe__", ts:0, text:"", images:[]});
+        t.oncomplete = ()=>{
+          try{ db.transaction(STORE,"readwrite").objectStore(STORE).delete("__probe__"); }catch(e){}
+          done();
+        };
+        t.onerror = ()=>{ memoryMode=true; db=null; done(); };
+        t.onabort = ()=>{ memoryMode=true; db=null; done(); };
+      }catch(e){ memoryMode=true; db=null; done(); }
+    };
+    req.onerror = ()=>{ memoryMode = true; done(); };
+    req.onblocked = ()=>{ memoryMode = true; done(); };
+    // hard guard: if nothing settles, switch to memory mode so the app stays usable
+    setTimeout(()=>{ if(!db){ memoryMode = true; } done(); }, 2000);
+  });
+}
+function tx(store, mode){ return db.transaction(store, mode).objectStore(store); }
+
+async function allPosts(){
+  if(memoryMode) return [...mem.posts];
+  return new Promise((res)=>{
+    const out=[]; const req = tx(STORE,"readonly").openCursor();
+    req.onsuccess = e=>{ const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(out); };
+    req.onerror = ()=>res([]);
+  });
+}
+async function putPost(p){
+  if(memoryMode){ const i=mem.posts.findIndex(x=>x.id===p.id); if(i>=0)mem.posts[i]=p; else mem.posts.push(p); return; }
+  return new Promise((res)=>{ const r=tx(STORE,"readwrite").put(p); r.onsuccess=res; r.onerror=res; });
+}
+async function delPost(id){
+  if(memoryMode){ mem.posts = mem.posts.filter(x=>x.id!==id); return; }
+  return new Promise((res)=>{ const r=tx(STORE,"readwrite").delete(id); r.onsuccess=res; r.onerror=res; });
+}
+async function getProfile(){
+  if(memoryMode) return mem.profile;
+  return new Promise((res)=>{ const r=tx(PROFILE_STORE,"readonly").get("me"); r.onsuccess=()=>res(r.result?r.result.value:null); r.onerror=()=>res(null); });
+}
+async function saveProfile(prof){
+  if(memoryMode){ mem.profile = prof; return; }
+  return new Promise((res)=>{ const r=tx(PROFILE_STORE,"readwrite").put({key:"me", value:prof}); r.onsuccess=res; r.onerror=res; });
+}
+
+/* ============ X-style weighted character count ============ */
+function tweetWeight(str){
+  let w = 0;
+  for(const ch of str){
+    const cp = ch.codePointAt(0);
+    if(cp <= 0x10FF || (cp>=0x2000&&cp<=0x200D) || (cp>=0x2010&&cp<=0x201F) || (cp>=0x2032&&cp<=0x2037)){
+      w += 1;
+    } else {
+      w += 2;
+    }
+  }
+  return w;
+}
+const MAX = 280;
+
+/* ============ helpers ============ */
+const $ = s=>document.querySelector(s);
+const esc = s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function relTime(ts){
+  const d = (Date.now()-ts)/1000;
+  if(d<60) return Math.max(1,Math.floor(d))+"秒";
+  if(d<3600) return Math.floor(d/60)+"分";
+  if(d<86400) return Math.floor(d/3600)+"時間";
+  const date = new Date(ts), now=new Date();
+  if(date.getFullYear()===now.getFullYear()) return (date.getMonth()+1)+"月"+date.getDate()+"日";
+  return date.getFullYear()+"年"+(date.getMonth()+1)+"月"+date.getDate()+"日";
+}
+function fullTime(ts){
+  const d=new Date(ts);
+  const h=String(d.getHours()).padStart(2,"0"), m=String(d.getMinutes()).padStart(2,"0");
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${h}:${m}`;
+}
+function readFileAsDataURL(file){
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); });
+}
+// downscale large images to keep storage light
+function compress(dataUrl, max=1280, quality=0.82){
+  return new Promise((res)=>{
+    const img=new Image();
+    img.onload=()=>{
+      let {width:w, height:h}=img;
+      if(w>max||h>max){ const s=Math.min(max/w,max/h); w=Math.round(w*s); h=Math.round(h*s); }
+      const c=document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      try{ res(c.toDataURL("image/jpeg",quality)); }catch(e){ res(dataUrl); }
+    };
+    img.onerror=()=>res(dataUrl);
+    img.src=dataUrl;
+  });
+}
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
+
+/* ============ state ============ */
+let profile = { name:"わたし", handle:"me", bio:"", emoji:"🐾", avatar:null };
+let composerImages = []; // dataURLs
+let currentFilter = "all";
+let searchQuery = "";
+
+/* ============ avatar render ============ */
+function avatarHTML(){
+  return profile.avatar ? `<img src="${profile.avatar}" alt="">` : esc(profile.emoji||"🐾");
+}
+function renderProfile(){
+  $("#pfName").textContent = profile.name || "わたし";
+  $("#topName").textContent = profile.name || "おもいログ";
+  $("#pfHandle").textContent = "@"+(profile.handle||"me");
+  $("#pfBio").textContent = profile.bio||"";
+  $("#pfAvatar").innerHTML = avatarHTML();
+  $("#compAvatar").innerHTML = avatarHTML();
+}
+
+/* ============ render timeline ============ */
+let cache = [];
+async function refresh(){
+  cache = (await allPosts()).sort((a,b)=>b.ts-a.ts);
+  $("#pfCount").textContent = cache.length;
+  paint();
+}
+function paint(){
+  const tl = $("#timeline");
+  let list = cache;
+  if(currentFilter==="media") list = list.filter(p=>p.images&&p.images.length);
+  if(searchQuery){ const q=searchQuery.toLowerCase(); list = list.filter(p=>(p.text||"").toLowerCase().includes(q)); }
+
+  if(!list.length){
+    let h2="まだ、なにもないね", p="頭のなかにあること、ここに置いていこう。";
+    if(searchQuery){ h2="見つからなかった"; p=`「${esc(searchQuery)}」に当てはまるおもいはないみたい。`; }
+    else if(currentFilter==="media"){ h2="画像つきの投稿はまだないよ"; p="画像を添えた投稿がここに集まるよ。"; }
+    tl.innerHTML = `<div class="empty"><h2>${h2}</h2><p>${p}</p></div>`;
+    return;
+  }
+  tl.innerHTML = list.map(p=>{
+    const imgs = (p.images||[]);
+    const imgHtml = imgs.length ? `<div class="imgs n${imgs.length}">${imgs.map(src=>`<div class="cell"><img src="${src}" loading="lazy" data-full="${src}" alt=""></div>`).join("")}</div>` : "";
+    return `<article class="post" data-id="${p.id}">
+      <div class="av">${avatarHTML()}</div>
+      <div class="body">
+        <div class="head">
+          <span class="name">${esc(profile.name||"わたし")}</span>
+          <span class="handle">@${esc(profile.handle||"me")}</span>
+          <span class="dot">·</span>
+          <span class="time" title="${fullTime(p.ts)}">${relTime(p.ts)}</span>
+          <span class="more" data-del="${p.id}" title="削除"><svg viewBox="0 0 24 24"><path d="M16 6V4.5C16 3.12 14.88 2 13.5 2h-3C9.11 2 8 3.12 8 4.5V6H3v2h1.06l.81 11.21C4.98 20.78 6.28 22 7.86 22h8.27c1.58 0 2.88-1.22 3-2.79L19.93 8H21V6h-5zm-6-1.5c0-.28.22-.5.5-.5h3c.27 0 .5.22.5.5V6h-4V4.5zm7.13 14.57c-.04.52-.47.93-1 .93H7.86c-.53 0-.96-.41-1-.93L6.07 8h11.85l-.79 11.07zM9 17v-6h2v6H9zm4 0v-6h2v6h-2z"/></svg></span>
+        </div>
+        ${p.text?`<div class="txt">${esc(p.text)}</div>`:""}
+        ${imgHtml}
+      </div>
+    </article>`;
+  }).join("");
+}
+
+/* ============ composer logic ============ */
+const compText = $("#compText");
+function autoGrow(){ compText.style.height="auto"; compText.style.height=compText.scrollHeight+"px"; }
+function updateCounter(){
+  const w = tweetWeight(compText.value);
+  const left = MAX - w;
+  const counter = $("#counter");
+  counter.style.display = (compText.value.length>0)?"flex":"none";
+  const r=11, circ=2*Math.PI*r;
+  const ratio = Math.min(w/MAX,1);
+  const fg=$("#ringFg");
+  fg.style.strokeDasharray = circ;
+  fg.style.strokeDashoffset = circ*(1-ratio);
+  fg.style.stroke = left<0 ? "var(--danger)" : (left<=20 ? "#ffd400" : "var(--blue)");
+  const num=$("#ringNum");
+  num.textContent = left<=20 ? left : "";
+  num.style.color = left<0 ? "var(--danger)" : "var(--text-sub)";
+  const canPost = (compText.value.trim().length>0 || composerImages.length>0) && w<=MAX;
+  $("#postBtn").disabled = !canPost;
+}
+function renderPreviews(){
+  const box=$("#compPreviews");
+  box.className = "previews"+(composerImages.length===1?" n1":"");
+  box.innerHTML = composerImages.map((src,i)=>`<div class="prev"><img src="${src}" alt=""><button class="del" data-i="${i}" aria-label="削除">×</button></div>`).join("");
+  updateCounter();
+}
+async function addFiles(files){
+  for(const f of files){
+    if(composerImages.length>=4){ toast("画像は4枚までだよ"); break; }
+    if(!f.type.startsWith("image/")) continue;
+    try{
+      const raw=await readFileAsDataURL(f);
+      const small=await compress(raw);
+      composerImages.push(small);
+    }catch(e){ toast("画像を読み込めなかった"); }
+  }
+  renderPreviews();
+}
+async function submitPost(){
+  const text=compText.value.trim();
+  if(!text && composerImages.length===0) return;
+  if(tweetWeight(text)>MAX) return;
+  const post={ id:uid(), ts:Date.now(), text, images:[...composerImages] };
+  await putPost(post);
+  compText.value=""; composerImages=[]; autoGrow(); renderPreviews(); updateCounter();
+  await refresh();
+  toast("ポストしたよ");
+}
+
+/* ============ events ============ */
+compText.addEventListener("input", ()=>{ autoGrow(); updateCounter(); });
+$("#postBtn").addEventListener("click", submitPost);
+compText.addEventListener("keydown", e=>{ if((e.metaKey||e.ctrlKey)&&e.key==="Enter") submitPost(); });
+
+$("#addImg").addEventListener("click", ()=>$("#fileInput").click());
+$("#fileInput").addEventListener("change", e=>{ addFiles([...e.target.files]); e.target.value=""; });
+
+// paste images into composer
+compText.addEventListener("paste", e=>{
+  const items=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith("image/"));
+  if(items.length){ e.preventDefault(); addFiles(items.map(i=>i.getAsFile()).filter(Boolean)); }
+});
+// drag & drop onto composer
+const composerEl=$("#composer");
+["dragover","dragenter"].forEach(ev=>composerEl.addEventListener(ev,e=>{ e.preventDefault(); composerEl.classList.add("drag-over"); }));
+["dragleave","drop"].forEach(ev=>composerEl.addEventListener(ev,e=>{ e.preventDefault(); composerEl.classList.remove("drag-over"); }));
+composerEl.addEventListener("drop", e=>{ const f=[...(e.dataTransfer?.files||[])]; if(f.length) addFiles(f); });
+
+// remove preview
+$("#compPreviews").addEventListener("click", e=>{
+  const b=e.target.closest(".del"); if(!b) return;
+  composerImages.splice(+b.dataset.i,1); renderPreviews();
+});
+
+// timeline: delete + lightbox
+$("#timeline").addEventListener("click", async e=>{
+  const del=e.target.closest("[data-del]");
+  if(del){ if(confirm("この投稿を削除する？")){ await delPost(del.dataset.del); await refresh(); toast("削除したよ"); } return; }
+  const img=e.target.closest("img[data-full]");
+  if(img){ $("#lbImg").src=img.dataset.full; $("#lightbox").classList.add("open"); }
+});
+$("#lbClose").addEventListener("click", ()=>$("#lightbox").classList.remove("open"));
+$("#lightbox").addEventListener("click", e=>{ if(e.target.id==="lightbox") $("#lightbox").classList.remove("open"); });
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active"); currentFilter=t.dataset.filter; paint();
+}));
+
+// search
+$("#searchToggle").addEventListener("click", ()=>{
+  const sb=$("#searchbar"); sb.classList.toggle("open");
+  if(sb.classList.contains("open")) $("#searchInput").focus();
+  else { $("#searchInput").value=""; searchQuery=""; paint(); }
+});
+$("#searchInput").addEventListener("input", e=>{ searchQuery=e.target.value.trim(); paint(); });
+
+// menu
+const menu=$("#menu");
+$("#menuToggle").addEventListener("click", e=>{ e.stopPropagation(); menu.classList.toggle("open"); });
+document.addEventListener("click", e=>{ if(!menu.contains(e.target) && e.target.id!=="menuToggle") menu.classList.remove("open"); });
+
+// theme
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t==="default"?"":t);
+  localStorage_safe("omoi-theme", t);
+  document.querySelectorAll("#themeRow button").forEach(b=>b.classList.toggle("active", b.dataset.theme===t));
+}
+function localStorage_safe(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function localStorage_get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+$("#themeRow").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) applyTheme(b.dataset.theme); });
+
+/* ============ profile edit ============ */
+let editAvatarTemp = undefined; // undefined=unchanged, null=removed-to-emoji, string=new
+function openEdit(){
+  $("#editName").value=profile.name||"";
+  $("#editHandle").value=profile.handle||"";
+  $("#editBio").value=profile.bio||"";
+  $("#editEmoji").value=profile.emoji||"🐾";
+  editAvatarTemp=undefined;
+  $("#editPic").innerHTML = avatarHTML();
+  $("#editOverlay").classList.add("open");
+  menu.classList.remove("open");
+}
+$("#miEditProfile").addEventListener("click", openEdit);
+$("#pfAvatar").addEventListener("click", openEdit);
+$("#editCancel").addEventListener("click", ()=>$("#editOverlay").classList.remove("open"));
+$("#editOverlay").addEventListener("click", e=>{ if(e.target.id==="editOverlay") $("#editOverlay").classList.remove("open"); });
+$("#editPic").addEventListener("click", ()=>$("#avatarInput").click());
+$("#avatarInput").addEventListener("change", async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const raw=await readFileAsDataURL(f); const small=await compress(raw,512,0.85);
+  editAvatarTemp=small; $("#editPic").innerHTML=`<img src="${small}" alt="">`; e.target.value="";
+});
+$("#editEmoji").addEventListener("input", e=>{
+  if(editAvatarTemp===undefined && !profile.avatar){ const v=e.target.value||"🐾"; $("#editPic").textContent=v; }
+});
+$("#editSave").addEventListener("click", async ()=>{
+  profile.name=$("#editName").value.trim()||"わたし";
+  profile.handle=($("#editHandle").value.trim()||"me").replace(/^@/,"").replace(/\s/g,"");
+  profile.bio=$("#editBio").value.trim();
+  profile.emoji=$("#editEmoji").value.trim()||"🐾";
+  if(editAvatarTemp!==undefined) profile.avatar=editAvatarTemp;
+  await saveProfile(profile);
+  renderProfile(); paint();
+  $("#editOverlay").classList.remove("open");
+  toast("保存したよ");
+});
+
+/* ============ backup export / import ============ */
+$("#miExport").addEventListener("click", async ()=>{
+  menu.classList.remove("open");
+  const data={ app:"omoi-log", version:1, exportedAt:new Date().toISOString(), profile, posts: await allPosts() };
+  const blob=new Blob([JSON.stringify(data)], {type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const d=new Date(); const stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`;
+  a.href=url; a.download=`おもいログ_backup_${stamp}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast("バックアップを書き出したよ");
+});
+$("#miImport").addEventListener("click", ()=>{ menu.classList.remove("open"); $("#importInput").click(); });
+$("#importInput").addEventListener("change", async e=>{
+  const f=e.target.files[0]; if(!f) return; e.target.value="";
+  try{
+    const data=JSON.parse(await f.text());
+    if(!data.posts) throw new Error("形式が違う");
+    if(!confirm("読み込むと、いまのデータに上書き・追加されます。続ける？")) return;
+    if(data.profile){ profile={...profile, ...data.profile}; await saveProfile(profile); renderProfile(); }
+    for(const p of data.posts){ if(p && p.id) await putPost(p); }
+    await refresh();
+    toast("読み込んだよ");
+  }catch(err){ toast("ファイルを読み込めなかった"); }
+});
+
+// esc closes overlays
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape"){ $("#lightbox").classList.remove("open"); $("#editOverlay").classList.remove("open"); menu.classList.remove("open"); }
+});
+
+/* ============ PWA / persistence ============ */
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
+function isStandalone(){ return window.navigator.standalone===true || window.matchMedia("(display-mode: standalone)").matches; }
+function buildIcon(size){
+  try{
+    const c=document.createElement("canvas"); c.width=size; c.height=size;
+    const ctx=c.getContext("2d");
+    ctx.fillStyle="#1d9bf0"; ctx.fillRect(0,0,size,size);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font=Math.round(size*0.58)+"px -apple-system,'Hiragino Sans',sans-serif";
+    ctx.fillText((profile.emoji&&!profile.avatar)?profile.emoji:"🐾", size/2, size*0.55);
+    return c.toDataURL("image/png");
+  }catch(e){ return null; }
+}
+function setupPWA(){
+  const icon180=buildIcon(180);
+  if(icon180){ const l=document.createElement("link"); l.rel="apple-touch-icon"; l.href=icon180; document.head.appendChild(l); }
+  try{
+    const icon512=buildIcon(512);
+    const manifest={ name:(profile.name||"おもいログ"), short_name:"おもいログ", display:"standalone", background_color:"#ffffff", theme_color:"#1d9bf0", start_url:"./", icons: icon512?[{src:icon512,sizes:"512x512",type:"image/png"},{src:icon180,sizes:"180x180",type:"image/png"}]:[] };
+    const m=document.createElement("link"); m.rel="manifest";
+    m.href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(m);
+  }catch(e){}
+}
+async function requestPersist(){
+  let persisted=false;
+  try{
+    if(navigator.storage && navigator.storage.persisted){ persisted=await navigator.storage.persisted(); }
+    if(!persisted && navigator.storage && navigator.storage.persist){ persisted=await navigator.storage.persist(); }
+  }catch(e){}
+  return persisted;
+}
+function updateStatus(persisted){
+  const el=$("#statusText");
+  if(memoryMode){ el.innerHTML="このプレビューでは保存されません。<b>DLして開いてね</b>"; return; }
+  if(isStandalone()){ el.innerHTML="ホーム画面アプリとして保存中 ✓"; }
+  else if(persisted){ el.textContent="このブラウザに永続保存されています ✓"; }
+  else if(isIOS()){ el.innerHTML="保存中。<b>ホーム画面に追加</b>でより安全に"; }
+  else { el.textContent="このブラウザに保存されています ✓"; }
+}
+function maybeShowBanner(){
+  if(isIOS() && !isStandalone() && localStorage_get("omoi-a2h-dismissed")!=="1" && !memoryMode){ $("#a2hBanner").style.display="flex"; }
+}
+$("#a2hLater").addEventListener("click", ()=>{ $("#a2hBanner").style.display="none"; });
+$("#a2hNever").addEventListener("click", ()=>{ $("#a2hBanner").style.display="none"; localStorage_safe("omoi-a2h-dismissed","1"); });
+$("#miShowGuide").addEventListener("click", ()=>{ menu.classList.remove("open"); localStorage_safe("omoi-a2h-dismissed","0"); $("#a2hBanner").style.display="flex"; $("#a2hBanner").scrollIntoView({behavior:"smooth",block:"end"}); });
+
+/* ============ init ============ */
+(async function init(){
+  applyTheme(localStorage_get("omoi-theme")||"default");
+  await openDB();
+  const savedProfile=await getProfile();
+  if(savedProfile) profile={...profile, ...savedProfile};
+  let joined=localStorage_get("omoi-joined");
+  if(!joined){ const d=new Date(); joined=`${d.getFullYear()}年${d.getMonth()+1}月`; localStorage_safe("omoi-joined", joined); }
+  $("#pfJoined").textContent = joined+"から記録中";
+  renderProfile();
+  setupPWA();
+  await refresh();
+  const persisted = await requestPersist();
+  updateStatus(persisted);
+  maybeShowBanner();
+  if(memoryMode){ setTimeout(()=>toast("プレビューでは保存が一時的。DLして使ってね"), 600); }
+})();
+</script>
+</body>
+</html>
